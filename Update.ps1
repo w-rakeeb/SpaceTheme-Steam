@@ -2,6 +2,8 @@
 param([switch]$NoLaunch, [string]$StagePath)
 
 $ErrorActionPreference = 'Stop'
+Import-Module (Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Utility')
+Import-Module (Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Archive')
 $releases = 'https://github.com/w-rakeeb/SpaceTheme-Steam/releases'
 $stage = $null
 try {

@@ -61,6 +61,14 @@
 
 .st-theme-updates [hidden] { display: none !important; }
 
+.st-update-manual {
+    margin: 0 12px 12px;
+    color: #aeb5bf;
+    font-size: 13px;
+}
+.st-update-manual summary { padding: 6px 0; cursor: pointer; }
+.st-update-manual a { margin: 6px 8px 0 0; }
+
 @media (prefers-reduced-motion: reduce) {
     .st-theme-updates :is(button, a) { transition: none; }
     .st-theme-updates button[aria-disabled="true"] .st-update-indicator { animation: none; }

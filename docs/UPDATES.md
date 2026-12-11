@@ -23,7 +23,8 @@ The installed copy of the installer stages the new theme and retains a backup.
 It preserves Millennium's configuration. GitHub commits become available to the
 updater when a release publishes `SpaceTheme-Top-Right.zip`, its `.sha256` file,
 and `SpaceTheme-Top-Right.json` with the release tag and the same commit as the ZIP's
-`Steam/metadata.json`. Publish the release after attaching all three files.
+`Steam/metadata.json`. Set `packagedRelease` in `src/js/themeUpdates.js` to the new
+tag before packaging. Publish the release after attaching all three files.
 
 Theme settings are available under **Top Right Edition** in the settings dropdown.
 **Profile layout** contains the position setting, and **Header shortcuts** contains

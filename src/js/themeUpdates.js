@@ -29,13 +29,18 @@ releases.rel = 'noopener noreferrer';
 releases.textContent = 'Release notes';
 const download = releases.cloneNode(false);
 download.href = 'https://github.com/w-rakeeb/SpaceTheme-Steam/releases/latest/download/SpaceTheme-Top-Right.zip';
-download.textContent = 'Download installer';
-actions.append(update, install, download, releases);
+download.textContent = 'Download installer ZIP';
+const manual = document.createElement('details');
+manual.className = 'st-update-manual';
+const manualLabel = document.createElement('summary');
+manualLabel.textContent = 'Manual installation';
+manual.append(manualLabel, download, releases);
+actions.append(update, install);
 const status = document.createElement('p');
 status.className = 'st-update-status';
 status.setAttribute('role', 'status');
 status.textContent = 'Get the latest version from GitHub.';
-update.addEventListener('click', async () => {
+async function checkForUpdates() {
     if (update.getAttribute('aria-disabled') === 'true') return;
     update.setAttribute('aria-disabled', 'true');
     install.hidden = true;
@@ -50,8 +55,11 @@ update.addEventListener('click', async () => {
         const installed = await fetch(new URL('../../metadata.json', import.meta.url), {
             credentials: 'omit', signal: AbortSignal.timeout(3000),
         }).then(result => result.ok ? result.json() : null).catch(() => null);
-        const current = /^[a-f0-9]{40}$/.test(release.target_commitish) && installed?.commit === release.target_commitish;
-        status.textContent = current ? `Already up to date (${release.tag_name}).` : `Latest release: ${release.tag_name}.`;
+        const packagedRelease = 'v1.4.0-top-right';
+        const current = installed?.commit && /^[a-f0-9]{40}$/.test(release.target_commitish)
+            ? installed.commit === release.target_commitish : release.tag_name === packagedRelease;
+        status.textContent = current ? `Already up to date (${release.tag_name}).`
+            : `Update available: ${release.tag_name}.`;
         install.textContent = 'Update';
         install.hidden = current;
     } catch {
@@ -61,7 +69,8 @@ update.addEventListener('click', async () => {
     } finally {
         update.removeAttribute('aria-disabled');
     }
-});
+}
+update.addEventListener('click', checkForUpdates);
 
 const about = document.createElement('div');
 about.className = 'st-theme-row st-theme-about';
@@ -86,14 +95,22 @@ about.append(credit, github);
 const aboutHeading = heading.cloneNode(false);
 aboutHeading.textContent = 'About Top Right Edition';
 row.append(status, actions);
-updateSection.append(heading, row, aboutHeading, about);
+updateSection.append(heading, row, manual, aboutHeading, about);
+
+let lastCheck = 0;
 
 function showThemeUpdates() {
     const editor = document.querySelector('.MillenniumDesktopSidebar_Editor[data-theme-name="SpaceTheme for Steam"] .MillenniumDesktopSidebar_EditorContent');
     const shortcuts = Array.from(editor?.querySelectorAll('.SettingsDialogSubHeader, .DialogSubHeader') ?? [])
         .find(title => title.textContent.trim() === 'Header shortcuts');
     const pane = shortcuts?.closest('.DialogBody') ?? editor;
-    if (shortcuts && updateSection.parentNode !== pane) pane.append(updateSection);
+    if (shortcuts && updateSection.parentNode !== pane) {
+        pane.append(updateSection);
+        if (Date.now() - lastCheck > 60000) {
+            lastCheck = Date.now();
+            checkForUpdates();
+        }
+    }
     if (!shortcuts && updateSection.isConnected) updateSection.remove();
 
 }
