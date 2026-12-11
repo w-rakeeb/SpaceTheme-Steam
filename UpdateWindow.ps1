@@ -53,7 +53,7 @@ try {
         }
         if ($state.applying) {
             $bar.Value = 100
-            $label.Text = 'Theme updated. Steam has been restarted.'
+            $label.Text = $result -join ' '
             return
         }
         $marker = Join-Path $stage.FullName 'verified.json'
@@ -77,6 +77,14 @@ try {
             param($script, $steam, $payload)
             $output = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script -SteamPath $steam -PayloadPath $payload -PreserveSettings
             if ($LASTEXITCODE) { throw ($output -join ' ') }
+            $steamExe = Join-Path $steam 'steam.exe'
+            $deadline = [DateTime]::UtcNow.AddSeconds(15)
+            do {
+                $running = Get-Process -Name steam -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $steamExe }
+                if ($running) { return 'Theme updated. Steam is starting.' }
+                Start-Sleep -Milliseconds 500
+            } while ([DateTime]::UtcNow -lt $deadline)
+            'Theme updated. Steam did not start. Open it from your usual shortcut.'
         } -ArgumentList (Join-Path $PSScriptRoot 'Install.ps1'), $steam, (Join-Path $stage.FullName 'expanded\Steam')
         $timer.Start()
     })
