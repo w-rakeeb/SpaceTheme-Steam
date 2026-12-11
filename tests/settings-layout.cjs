@@ -47,12 +47,13 @@ function css(file, seen = new Set()) {
             editor.prepend(heading);
         });
         await updateLink.waitFor();
+        assert.equal(await page.getByRole('link',{name:'Download installer'}).getAttribute('href'),'https://github.com/w-rakeeb/SpaceTheme-Steam/releases/latest/download/SpaceTheme-Top-Right.zip');
         assert.equal(await page.getByRole('link',{name:'Top Right Edition on GitHub'}).getAttribute('href'),'https://github.com/w-rakeeb/SpaceTheme-Steam');
         await page.emulateMedia({reducedMotion:'reduce'});
         await updateLink.click();
         assert.equal(await updateLink.getAttribute('aria-disabled'),'true');
         assert.equal(await updateLink.locator('.st-update-indicator').evaluate(el=>getComputedStyle(el).animationName),'none');
-        await page.getByRole('status').filter({hasText:'Continue in the updater window'}).waitFor();
+        await page.getByRole('status').filter({hasText:'download and extract the ZIP'}).waitFor();
         await page.evaluate(() => {
             const menu = document.createElement('div');
             menu.className = 'DialogMenuPosition';

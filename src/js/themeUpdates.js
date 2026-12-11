@@ -20,7 +20,10 @@ releases.href = 'https://github.com/w-rakeeb/SpaceTheme-Steam/releases/latest';
 releases.target = '_blank';
 releases.rel = 'noopener noreferrer';
 releases.textContent = 'Release notes';
-actions.append(update, releases);
+const download = releases.cloneNode(false);
+download.href = 'https://github.com/w-rakeeb/SpaceTheme-Steam/releases/latest/download/SpaceTheme-Top-Right.zip';
+download.textContent = 'Download installer';
+actions.append(update, download, releases);
 const status = document.createElement('p');
 status.className = 'st-update-status';
 status.setAttribute('role', 'status');
@@ -31,7 +34,7 @@ update.addEventListener('click', () => {
     status.textContent = 'Opening the Windows updater…';
     window.setTimeout(() => {
         update.removeAttribute('aria-disabled');
-        status.textContent = 'Continue in the updater window or open Release notes.';
+        status.textContent = 'If Windows didn’t open the updater, download and extract the ZIP, then run Steam\\Install.cmd.';
     }, 1600);
     window.location.href = 'spacetheme-topright://update';
 });
