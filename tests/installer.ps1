@@ -28,6 +28,8 @@ Assert ($config.themes.activeTheme -eq 'Steam') 'Theme was not activated.'
 Assert ($config.themes.conditions.Steam.'Userpanel position' -eq 'Top right') 'Profile position missing.'
 Assert ($config.themes.conditions.Steam.Font -eq 'Keep font') 'Existing theme settings lost.'
 Assert ($config.general.keep -eq 42 -and $config.plugins.enabledPlugins[0] -eq 'keep-plugin') 'Unrelated configuration changed.'
+Assert ('spacetheme-updater' -in $config.plugins.enabledPlugins) 'Updater bridge was not enabled.'
+Assert (Test-Path -LiteralPath (Join-Path $fixture 'millennium\plugins\spacetheme-updater\backend\main.lua')) 'Updater bridge was not installed.'
 $backup = Get-ChildItem -LiteralPath (Join-Path $fixture 'millennium\backups') -Directory | Select-Object -First 1
 Assert (Test-Path -LiteralPath (Join-Path $backup.FullName 'previous-theme\old.txt')) 'Original theme was not backed up.'
 Assert ((Get-FileHash (Join-Path $fixture 'millennium\themes\Steam\skin.json')).Hash -eq (Get-FileHash (Join-Path $repo 'skin.json')).Hash) 'Installed theme mismatch.'

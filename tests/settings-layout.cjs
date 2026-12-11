@@ -71,12 +71,12 @@ function css(file, seen = new Set()) {
         await page.getByRole('status').filter({hasText:'Update available: v1.4.0-top-right'}).waitFor();
         const install = page.getByRole('button',{name:'Update',exact:true});
         await page.evaluate(() => {
-            window.SteamClient = {System: {OpenInSystemBrowser(url) { this.openedUrl = url; }}};
+            window.Millennium = {async callServerMethod(...args) { this.lastCall = args; return 'true'; }};
         });
         await install.click();
-        assert.equal(await page.evaluate(() => window.SteamClient.System.openedUrl),'spacetheme-topright://update');
-        assert.match(await page.getByRole('status').textContent(),/Win\+R/);
-        await page.evaluate(() => { delete window.SteamClient; });
+        await page.getByRole('status').filter({hasText:'Continue in the SpaceTheme updater window'}).waitFor();
+        assert.deepEqual(await page.evaluate(() => window.Millennium.lastCall),['spacetheme-updater','OpenSpaceThemeUpdater',{}]);
+        await page.evaluate(() => { window.Millennium.callServerMethod = async () => false; });
         await install.click();
         assert.ok(await download.isVisible());
         await updateLink.click();

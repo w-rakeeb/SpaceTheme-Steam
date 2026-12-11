@@ -15,6 +15,7 @@ try {
     $form = [Windows.Forms.Form]::new()
     $form.Text = 'SpaceTheme update'
     $form.StartPosition = 'CenterScreen'
+    $form.TopMost = $true
     $form.ClientSize = [Drawing.Size]::new(420, 126)
     $form.FormBorderStyle = 'FixedDialog'
     $form.MaximizeBox = $false

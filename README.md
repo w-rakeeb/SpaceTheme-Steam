@@ -34,9 +34,10 @@ validates the fork after changes are pushed. Release ZIPs are published manually
 
 Install this build once using the latest release ZIP and `Steam/Install.cmd`.
 For later updates, open **Top Right Edition → Theme updates → Check for updates**.
-Choose **Update** to open the graphical Windows updater. It verifies the ZIP and
-commit, then asks before applying the update and restarting Steam. Close any
-running game first. **Download installer** is available for a manual install.
+Choose **Update** to open the graphical Windows updater. Install.cmd sets up
+the companion SpaceTheme Updater plugin that opens it from Steam. The updater
+verifies the ZIP and commit, then asks before applying the update and restarting
+Steam. Close any running game first.
 If Steam doesn't open the updater, press **Win+R** in Windows and enter
 `spacetheme-topright://update`. You can also download the ZIP under **Manual installation**.
 See [update details and verification](docs/UPDATES.md).

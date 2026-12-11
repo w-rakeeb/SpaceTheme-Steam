@@ -16,7 +16,7 @@ function Set-Property($Object, [string]$Name, $Value) {
 function Read-Configuration([string]$Path) {
     $value = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
     if ($null -eq $value -or $value -isnot [pscustomobject]) { throw 'Millennium configuration must be a JSON object.' }
-    foreach ($section in @($value, $value.general, $value.themes, $value.themes.conditions, $value.themes.conditions.Steam)) {
+    foreach ($section in @($value, $value.general, $value.plugins, $value.themes, $value.themes.conditions, $value.themes.conditions.Steam)) {
         if ($null -ne $section -and $section -isnot [pscustomobject]) {
             throw 'Millennium configuration has an unsupported structure. No configuration was changed.'
         }
@@ -39,6 +39,8 @@ $backup = $null
 $oldThemeMoved = $false
 $newThemeMoved = $false
 $configWriteStarted = $false
+$oldUpdaterMoved = $false
+$newUpdaterMoved = $false
 $installLock = $null
 try {
     $installLock = [Threading.Mutex]::new($false, 'Local\SpaceThemeTopRightInstaller')
@@ -46,7 +48,8 @@ try {
     if (-not $locked) { throw 'A SpaceTheme installation is already running.' }
     Write-Host 'SpaceTheme - Top Right Edition' -ForegroundColor Cyan
     $payload = @('skin.json', 'src', 'options', 'LICENSE', 'Install.ps1', 'Update.ps1', 'UpdateWindow.ps1')
-    foreach ($required in $payload) {
+    $updaterFiles = @('plugin.json', 'backend\main.lua')
+    foreach ($required in $payload + @($updaterFiles | ForEach-Object { "updater\SpaceThemeUpdater\$_" })) {
         if (-not (Test-Path -LiteralPath (Join-Path $PayloadPath $required))) {
             throw 'Extract the complete theme ZIP first, then run Install.cmd inside the extracted folder.'
         }
@@ -83,10 +86,13 @@ try {
     $configPath = Join-Path $millennium 'config\config.json'
     $themes = Join-Path $millennium 'themes'
     $target = Join-Path $themes 'Steam'
+    $plugins = Join-Path $millennium 'plugins'
+    $updaterTarget = Join-Path $plugins 'spacetheme-updater'
     Assert-NoLink $SteamPath
     Assert-NoLink $configPath
     Assert-NoLink $themes
     Assert-NoLink $target
+    Assert-NoLink $updaterTarget
     if (-not (Test-Path -LiteralPath $configPath) -or -not (Test-Path -LiteralPath (Join-Path $millennium 'bin'))) {
         throw 'Install Millennium from https://steambrew.app/ and start Steam once, then run this installer again.'
     }
@@ -122,6 +128,13 @@ try {
     }
 
     $config = Read-Configuration $configPath
+    $installUpdater = -not (Test-Path -LiteralPath $updaterTarget)
+    $enableUpdater = $installUpdater -and 'spacetheme-updater' -notin $config.plugins.enabledPlugins
+    if ($enableUpdater) {
+        if ($null -eq $config.plugins) { Set-Property $config 'plugins' ([pscustomobject]@{}) }
+        $enabled = @($config.plugins.enabledPlugins | Where-Object { $null -ne $_ })
+        Set-Property $config.plugins 'enabledPlugins' ($enabled + 'spacetheme-updater')
+    }
     foreach ($section in @('general', 'themes')) {
         if ($null -eq $config.$section) { Set-Property $config $section ([pscustomobject]@{}) }
     }
@@ -145,6 +158,17 @@ try {
     Copy-Item -LiteralPath $configPath -Destination (Join-Path $backup 'config.json')
     $stage = Join-Path $backup 'new-theme'
     New-Item -ItemType Directory -Path $stage | Out-Null
+    $updaterStage = Join-Path $backup 'new-updater'
+    New-Item -ItemType Directory -Path (Join-Path $updaterStage 'backend') -Force | Out-Null
+    foreach ($relative in $updaterFiles) {
+        $source = Join-Path $PayloadPath "updater\SpaceThemeUpdater\$relative"
+        Assert-NoLink $source
+        $destination = Join-Path $updaterStage $relative
+        Copy-Item -LiteralPath $source -Destination $destination
+        if ((Get-FileHash -LiteralPath $source).Hash -ne (Get-FileHash -LiteralPath $destination).Hash) {
+            throw "Updater copy verification failed: $relative"
+        }
+    }
     foreach ($name in $payload) {
         $source = Join-Path $PayloadPath $name
         Assert-NoLink $source
@@ -166,7 +190,14 @@ try {
     }
     Move-Item -LiteralPath $stage -Destination $target
     $newThemeMoved = $true
-    if (-not $PreserveSettings) {
+    New-Item -ItemType Directory -Path $plugins -Force | Out-Null
+    if (-not $installUpdater) {
+        Move-Item -LiteralPath $updaterTarget -Destination (Join-Path $backup 'previous-updater')
+        $oldUpdaterMoved = $true
+    }
+    Move-Item -LiteralPath $updaterStage -Destination $updaterTarget
+    $newUpdaterMoved = $true
+    if (-not $PreserveSettings -or $enableUpdater) {
         $tempConfig = Join-Path (Split-Path $configPath) ('config-' + [guid]::NewGuid().ToString('N') + '.tmp')
         [IO.File]::WriteAllText($tempConfig, $json, (New-Object Text.UTF8Encoding($false)))
         [IO.File]::Replace($tempConfig, $configPath, (Join-Path $backup 'config-before-replace.json'))
@@ -190,6 +221,8 @@ try {
     $failure = $_.Exception.Message
     try {
         if ($configWriteStarted) { Copy-Item -LiteralPath (Join-Path $backup 'config.json') -Destination $configPath -Force }
+        if ($newUpdaterMoved) { Move-Item -LiteralPath $updaterTarget -Destination (Join-Path $backup 'failed-updater') }
+        if ($oldUpdaterMoved) { Move-Item -LiteralPath (Join-Path $backup 'previous-updater') -Destination $updaterTarget }
         if ($newThemeMoved) { Move-Item -LiteralPath $target -Destination (Join-Path $backup 'failed-theme') }
         if ($oldThemeMoved) { Move-Item -LiteralPath (Join-Path $backup 'previous-theme') -Destination $target }
     } catch {

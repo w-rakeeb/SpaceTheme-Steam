@@ -19,15 +19,20 @@ const install = update.cloneNode(false);
 install.textContent = 'Update';
 install.hidden = true;
 const updaterUrl = 'spacetheme-topright://update';
-install.addEventListener('click', () => {
+install.addEventListener('click', async () => {
     if (install.disabled) return;
+    install.disabled = true;
+    status.textContent = 'Opening the Windows updater…';
     try {
-        const system = window.SteamClient?.System ?? window.opener?.SteamClient?.System;
-        system.OpenInSystemBrowser(updaterUrl);
-        status.textContent = 'If the Windows updater doesn’t open, press Win+R and enter ' + updaterUrl;
+        const millennium = window.Millennium ?? window.opener?.Millennium;
+        const opened = await millennium.callServerMethod('spacetheme-updater', 'OpenSpaceThemeUpdater', {});
+        if (opened !== true && opened !== 'true') throw new Error('Windows could not open the updater');
+        status.textContent = 'Continue in the SpaceTheme updater window.';
     } catch {
-        status.textContent = 'Open the Windows updater with Win+R and enter ' + updaterUrl + ', or download the installer below.';
+        status.textContent = 'Couldn’t open the Windows updater. Use the installer below or enter ' + updaterUrl + ' in Windows Run.';
         manual.open = true;
+    } finally {
+        install.disabled = false;
     }
 });
 const releases = document.createElement('a');
@@ -68,7 +73,7 @@ async function checkForUpdates() {
         const installed = await fetch(new URL('../../metadata.json', import.meta.url), {
             credentials: 'omit', signal: AbortSignal.timeout(3000),
         }).then(result => result.ok ? result.json() : null).catch(() => null);
-        const packagedRelease = 'v1.4.2-top-right';
+        const packagedRelease = 'v1.4.4-top-right';
         current = installed?.commit && /^[a-f0-9]{40}$/.test(release.target_commitish)
             ? installed.commit === release.target_commitish : release.tag_name === packagedRelease;
         message = current ? `Already up to date (${release.tag_name}).`

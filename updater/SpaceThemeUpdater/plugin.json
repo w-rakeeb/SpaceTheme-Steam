@@ -1,0 +1,7 @@
+{
+  "name": "spacetheme-updater",
+  "common_name": "SpaceTheme Updater",
+  "description": "Opens the Top Right Edition updater from SpaceTheme settings.",
+  "version": "1.0.0",
+  "backendType": "lua"
+}
