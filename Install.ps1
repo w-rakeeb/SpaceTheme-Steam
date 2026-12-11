@@ -41,8 +41,11 @@ $newThemeMoved = $false
 $configWriteStarted = $false
 $oldUpdaterMoved = $false
 $newUpdaterMoved = $false
+$closedSteam = $false
 $installLock = $null
 try {
+    # The embedded launcher can inherit a module path without the inbox modules.
+    Import-Module (Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Utility')
     $installLock = [Threading.Mutex]::new($false, 'Local\SpaceThemeTopRightInstaller')
     try { $locked = $installLock.WaitOne(0) } catch [Threading.AbandonedMutexException] { $locked = $true }
     if (-not $locked) { throw 'A SpaceTheme installation is already running.' }
@@ -125,6 +128,7 @@ try {
             $running = @(Get-Process -Name steam -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $steamExe })
         } while ($running.Count -and [DateTime]::UtcNow -lt $deadline)
         if ($running.Count) { throw 'Steam is still open. Close it normally, then run Install.cmd again.' }
+        $closedSteam = $true
     }
 
     $config = Read-Configuration $configPath
@@ -225,6 +229,9 @@ try {
         if ($oldUpdaterMoved) { Move-Item -LiteralPath (Join-Path $backup 'previous-updater') -Destination $updaterTarget }
         if ($newThemeMoved) { Move-Item -LiteralPath $target -Destination (Join-Path $backup 'failed-theme') }
         if ($oldThemeMoved) { Move-Item -LiteralPath (Join-Path $backup 'previous-theme') -Destination $target }
+        if ($closedSteam -and -not $NoLaunch) {
+            Start-Process -FilePath $steamExe -WorkingDirectory $SteamPath -WindowStyle Normal
+        }
     } catch {
         Write-Host "Automatic rollback needs attention: $($_.Exception.Message)" -ForegroundColor Red
     }

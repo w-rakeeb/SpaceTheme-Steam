@@ -40,8 +40,15 @@ Assert ((Install $fixture) -eq 0) 'Repeat installation failed.'
 $configFile = Join-Path $fixture 'millennium\config\config.json'
 $configHash = (Get-FileHash -LiteralPath $configFile).Hash
 $installedScript = Join-Path $fixture 'millennium\themes\Steam\Install.ps1'
-& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installedScript -SteamPath $fixture -PayloadPath $repo -PreserveSettings -NoLaunch
-Assert ($LASTEXITCODE -eq 0) 'Update from the installed installer failed.'
+$previousModulePath = $env:PSModulePath
+try {
+    $env:PSModulePath = $root
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installedScript -SteamPath $fixture -PayloadPath $repo -PreserveSettings -NoLaunch
+    $updateExitCode = $LASTEXITCODE
+} finally {
+    $env:PSModulePath = $previousModulePath
+}
+Assert ($updateExitCode -eq 0) 'Update from the installed installer failed.'
 Assert ((Get-FileHash -LiteralPath $configFile).Hash -eq $configHash) 'Update changed Millennium settings.'
 
 $invalid = New-Fixture 'invalid config' '{broken'

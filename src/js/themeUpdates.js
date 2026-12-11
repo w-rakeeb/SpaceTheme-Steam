@@ -73,7 +73,7 @@ async function checkForUpdates() {
         const installed = await fetch(new URL('../../metadata.json', import.meta.url), {
             credentials: 'omit', signal: AbortSignal.timeout(3000),
         }).then(result => result.ok ? result.json() : null).catch(() => null);
-        const packagedRelease = 'v1.4.5-top-right';
+        const packagedRelease = 'v1.4.6-top-right';
         current = installed?.commit && /^[a-f0-9]{40}$/.test(release.target_commitish)
             ? installed.commit === release.target_commitish : release.tag_name === packagedRelease;
         message = current ? `Already up to date (${release.tag_name}).`
