@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([switch]$NoLaunch)
+param([switch]$NoLaunch, [string]$StagePath)
 
 $ErrorActionPreference = 'Stop'
 $releases = 'https://github.com/w-rakeeb/SpaceTheme-Steam/releases'
@@ -19,9 +19,13 @@ try {
         return
     }
     Write-Host "SpaceTheme $tag is available. Installing will close and restart Steam."
-    if ((Read-Host 'Enter Y to update') -ne 'Y') { return }
+    if (-not $StagePath -and (Read-Host 'Enter Y to update') -ne 'Y') { return }
 
-    $stage = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ('SpaceTheme-' + [guid]::NewGuid().ToString('N')))
+    if ($StagePath) {
+        $stage = Get-Item -LiteralPath $StagePath
+    } else {
+        $stage = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ('SpaceTheme-' + [guid]::NewGuid().ToString('N')))
+    }
     $zip = Join-Path $stage.FullName 'SpaceTheme-Top-Right.zip'
     $checksum = Join-Path $stage.FullName 'SpaceTheme-Top-Right.sha256'
     foreach ($asset in @($zip, $checksum)) {
@@ -37,6 +41,10 @@ try {
     $payload = Join-Path $expanded 'Steam'
     $metadata = Get-Content -LiteralPath (Join-Path $payload 'metadata.json') -Raw | ConvertFrom-Json
     if ($metadata.commit -ne $commit) { throw 'The downloaded package does not match the GitHub release commit.' }
+    if ($StagePath) {
+        @{tag=$tag; commit=$commit} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $StagePath 'verified.json') -Encoding ascii
+        return
+    }
 
     $steamPath = Split-Path (Split-Path (Split-Path $PSScriptRoot))
     $installerArgs = @('-SteamPath', $steamPath, '-PayloadPath', $payload, '-PreserveSettings')
@@ -44,10 +52,11 @@ try {
     & (Join-Path $PSHOME 'powershell.exe') -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Install.ps1') @installerArgs
     if ($LASTEXITCODE) { throw 'Installation failed. See the recovery message above.' }
 } catch {
+    if ($StagePath) { throw }
     Write-Host $_.Exception.Message -ForegroundColor Red
 } finally {
-    if ($stage -and $stage.Parent.FullName -eq (Get-Item -LiteralPath ([IO.Path]::GetTempPath())).FullName) {
+    if (-not $StagePath -and $stage -and $stage.Parent.FullName -eq (Get-Item -LiteralPath ([IO.Path]::GetTempPath())).FullName) {
         Remove-Item -LiteralPath $stage.FullName -Recurse -Force -ErrorAction SilentlyContinue
     }
-    $null = Read-Host 'Press Enter to close'
+    if (-not $StagePath) { $null = Read-Host 'Press Enter to close' }
 }

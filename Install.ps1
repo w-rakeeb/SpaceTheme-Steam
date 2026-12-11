@@ -45,7 +45,7 @@ try {
     try { $locked = $installLock.WaitOne(0) } catch [Threading.AbandonedMutexException] { $locked = $true }
     if (-not $locked) { throw 'A SpaceTheme installation is already running.' }
     Write-Host 'SpaceTheme - Top Right Edition' -ForegroundColor Cyan
-    $payload = @('skin.json', 'src', 'options', 'LICENSE', 'Install.ps1', 'Update.ps1')
+    $payload = @('skin.json', 'src', 'options', 'LICENSE', 'Install.ps1', 'Update.ps1', 'UpdateWindow.ps1')
     foreach ($required in $payload) {
         if (-not (Test-Path -LiteralPath (Join-Path $PayloadPath $required))) {
             throw 'Extract the complete theme ZIP first, then run Install.cmd inside the extracted folder.'
@@ -180,9 +180,9 @@ try {
         Set-Item -Path $protocol -Value 'URL:SpaceTheme Top Right Edition Update'
         New-ItemProperty -Path $protocol -Name 'URL Protocol' -Value '' -Force | Out-Null
         $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-        $updater = Join-Path $target 'Update.ps1'
+        $updater = Join-Path $target 'UpdateWindow.ps1'
         # The URL supplies no command-line arguments to the updater.
-        Set-Item -Path "$protocol\shell\open\command" -Value ('"{0}" -NoProfile -ExecutionPolicy Bypass -File "{1}"' -f $powershell, $updater)
+        Set-Item -Path "$protocol\shell\open\command" -Value ('"{0}" -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "{1}"' -f $powershell, $updater)
         Start-Process -FilePath $steamExe -WorkingDirectory $SteamPath
     }
     exit 0

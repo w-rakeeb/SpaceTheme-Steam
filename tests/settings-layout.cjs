@@ -37,7 +37,14 @@ function css(file, seen = new Set()) {
             for (let i=0;i<30;i++) add(content, 'DialogBody', 'Window Controls / Sidebar width / Userpanel position').style.height='60px';
         });
         await page.addStyleTag({content:css('src/css/root.css') + css('src/css/regular.css') + '\n.MillenniumDesktopSidebar{display:flex;flex-direction:column}'});
-        await page.addScriptTag({path:path.join(root,'src/js/themeUpdates.js')});
+        await page.evaluate(() => {
+            window.releaseRequest = null;
+            window.fetch = url => String(url).startsWith('https://api.github.com/')
+                ? new Promise(resolve => { window.releaseRequest = resolve; })
+                : Promise.resolve({ok:true,json:async()=>({commit:'a'.repeat(40)})});
+        });
+        const script=fs.readFileSync(path.join(root,'src/js/themeUpdates.js'),'utf8');
+        await page.addScriptTag({type:'module',content:script.replace('import.meta.url', JSON.stringify('https://example.test/src/js/themeUpdates.js'))});
         const updateLink = page.getByRole('button',{name:'Check for updates'});
         assert.equal(await updateLink.count(),0);
         await page.locator('.MillenniumDesktopSidebar_EditorContent').evaluate(editor => {
@@ -53,32 +60,16 @@ function css(file, seen = new Set()) {
         await updateLink.click();
         assert.equal(await updateLink.getAttribute('aria-disabled'),'true');
         assert.equal(await updateLink.locator('.st-update-indicator').evaluate(el=>getComputedStyle(el).animationName),'none');
-        await page.getByRole('status').filter({hasText:'download and extract the ZIP'}).waitFor();
-        await page.evaluate(() => {
-            const menu = document.createElement('div');
-            menu.className = 'DialogMenuPosition';
-            const list = document.createElement('div');
-            list.className = '_DialogInputContainer';
-            for (const label of ['General','Top Right Edition','Store','Colors']) {
-                const item = document.createElement('div');
-                item.className = '_2oAiZidGyUxL-hfupFDQ2m';
-                item.textContent = label;
-                list.append(item);
-            }
-            menu.append(list);
-            document.body.append(menu);
-        });
-        const menu = page.locator('.DialogMenuPosition');
-        await menu.locator('.st-edition-tab-last').waitFor();
-        await menu.evaluate(el=>el.classList.add('visible'));
-        const colors = await menu.getByText('Colors',{exact:true}).boundingBox();
-        const edition = await menu.getByText('Top Right Edition',{exact:true}).boundingBox();
-        assert.ok(edition.y >= colors.y+colors.height);
-        await menu.evaluate(el=>{el.classList.remove('visible');el.classList.add('visible');});
-        assert.equal((await menu.getByText('Top Right Edition',{exact:true}).boundingBox()).y,edition.y);
-        await menu.locator('.st-edition-tab-last').evaluate(el=>el.firstChild.data='Another option');
-        await menu.locator('.st-edition-tab-last').waitFor({state:'detached'});
-        await menu.evaluate(el=>el.remove());
+        await page.evaluate(()=>window.releaseRequest({ok:true,json:async()=>({tag_name:'v1.4.0-top-right',target_commitish:'b'.repeat(40)})}));
+        await page.getByRole('status').filter({hasText:'Latest release: v1.4.0-top-right'}).waitFor();
+        assert.ok(await page.getByRole('button',{name:'Update',exact:true}).isVisible());
+        await updateLink.click();
+        await page.evaluate(()=>window.releaseRequest({ok:true,json:async()=>({tag_name:'v1.4.0-top-right',target_commitish:'a'.repeat(40)})}));
+        await page.getByRole('status').filter({hasText:'Already up to date'}).waitFor();
+        assert.equal(await page.getByRole('button',{name:'Update',exact:true}).isVisible(),false);
+        await updateLink.click();
+        await page.evaluate(()=>window.releaseRequest({ok:false}));
+        await page.getByRole('button',{name:'Open updater'}).waitFor();
         for (const [width,height] of [[1010,640],[1280,720],[1920,1080],[2560,1440]]) {
             await page.setViewportSize({width,height});
             const state = await page.locator('.MillenniumDesktopSidebar').evaluate(el => {

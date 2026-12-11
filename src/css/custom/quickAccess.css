@@ -59,8 +59,7 @@
 .st-theme-about a { flex: none; }
 .st-theme-about svg { width: 16px; height: 16px; fill: currentColor; }
 
-.st-edition-tab-list { display: flex !important; flex-direction: column; reading-flow: flex-visual; }
-.st-edition-tab-last { order: 1; }
+.st-theme-updates [hidden] { display: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
     .st-theme-updates :is(button, a) { transition: none; }

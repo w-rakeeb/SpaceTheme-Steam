@@ -37,6 +37,7 @@ assert.ok(!manifest.Patches.some(p => p.TargetJs === 'src/js/regular.js'), 'sett
 assert.equal(manifest.github.owner,'w-rakeeb');
 assert.equal(manifest.github.repo_name,'SpaceTheme-Steam');
 assert.ok(fs.existsSync(path.join(root,'Install.cmd')));
+assert.deepEqual([...new Set(Object.values(manifest.Conditions).map(condition=>condition.tab))].slice(0,2),['General','Top Right Edition']);
 assert.ok(fs.existsSync(path.join(root,'src/js/headerControls.js')));
 assert.ok(fs.readFileSync(path.join(root,'src/js/libraryroot.custom.js'),'utf8').includes('setupHeaderControls(parent, buttonContainer)'));
 assert.ok(!fs.readFileSync(path.join(root,'src/css/libraryroot.custom.css'),'utf8').includes('sizeOnDisk.css'));

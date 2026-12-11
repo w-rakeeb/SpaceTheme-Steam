@@ -15,6 +15,13 @@ indicator.className = 'st-update-indicator';
 indicator.setAttribute('aria-hidden', 'true');
 indicator.textContent = '↻';
 update.append(indicator, 'Check for updates');
+const install = update.cloneNode(false);
+install.textContent = 'Update';
+install.hidden = true;
+install.addEventListener('click', () => {
+    status.textContent = 'If Windows asks, open the updater. It will verify the download and ask before restarting Steam.';
+    window.location.href = 'spacetheme-topright://update';
+});
 const releases = document.createElement('a');
 releases.href = 'https://github.com/w-rakeeb/SpaceTheme-Steam/releases/latest';
 releases.target = '_blank';
@@ -23,20 +30,37 @@ releases.textContent = 'Release notes';
 const download = releases.cloneNode(false);
 download.href = 'https://github.com/w-rakeeb/SpaceTheme-Steam/releases/latest/download/SpaceTheme-Top-Right.zip';
 download.textContent = 'Download installer';
-actions.append(update, download, releases);
+actions.append(update, install, download, releases);
 const status = document.createElement('p');
 status.className = 'st-update-status';
 status.setAttribute('role', 'status');
 status.textContent = 'Get the latest version from GitHub.';
-update.addEventListener('click', () => {
+update.addEventListener('click', async () => {
     if (update.getAttribute('aria-disabled') === 'true') return;
     update.setAttribute('aria-disabled', 'true');
-    status.textContent = 'Opening the Windows updater…';
-    window.setTimeout(() => {
+    install.hidden = true;
+    status.textContent = 'Checking GitHub for updates…';
+    try {
+        const response = await fetch('https://api.github.com/repos/w-rakeeb/SpaceTheme-Steam/releases/latest', {
+            credentials: 'omit', signal: AbortSignal.timeout(10000),
+        });
+        if (!response.ok) throw new Error('GitHub request failed');
+        const release = await response.json();
+        if (!/^v[\d.]+-top-right$/.test(release.tag_name)) throw new Error('Unexpected release tag');
+        const installed = await fetch(new URL('../../metadata.json', import.meta.url), {
+            credentials: 'omit', signal: AbortSignal.timeout(3000),
+        }).then(result => result.ok ? result.json() : null).catch(() => null);
+        const current = /^[a-f0-9]{40}$/.test(release.target_commitish) && installed?.commit === release.target_commitish;
+        status.textContent = current ? `Already up to date (${release.tag_name}).` : `Latest release: ${release.tag_name}.`;
+        install.textContent = 'Update';
+        install.hidden = current;
+    } catch {
+        status.textContent = 'Steam couldn’t reach GitHub. Open the Windows updater or download the installer.';
+        install.textContent = 'Open updater';
+        install.hidden = false;
+    } finally {
         update.removeAttribute('aria-disabled');
-        status.textContent = 'If Windows didn’t open the updater, download and extract the ZIP, then run Steam\\Install.cmd.';
-    }, 1600);
-    window.location.href = 'spacetheme-topright://update';
+    }
 });
 
 const about = document.createElement('div');
@@ -72,21 +96,6 @@ function showThemeUpdates() {
     if (shortcuts && updateSection.parentNode !== pane) pane.append(updateSection);
     if (!shortcuts && updateSection.isConnected) updateSection.remove();
 
-    for (const menu of document.querySelectorAll('.DialogMenuPosition ._DialogInputContainer')) {
-        const tabs = Array.from(menu.querySelectorAll('._2oAiZidGyUxL-hfupFDQ2m'));
-        const custom = editor && tabs.some(item => item.textContent.trim() === 'General')
-            ? tabs.find(item => item.textContent.trim() === 'Top Right Edition') : null;
-        for (const item of menu.querySelectorAll('.st-edition-tab-last')) {
-            if (item !== custom) {
-                item.parentElement.classList.remove('st-edition-tab-list');
-                item.classList.remove('st-edition-tab-last');
-            }
-        }
-        if (custom && !custom.classList.contains('st-edition-tab-last')) {
-            custom.parentElement.classList.add('st-edition-tab-list');
-            custom.classList.add('st-edition-tab-last');
-        }
-    }
 }
 
 new MutationObserver(showThemeUpdates).observe(document.body, { childList: true, subtree: true, characterData: true });

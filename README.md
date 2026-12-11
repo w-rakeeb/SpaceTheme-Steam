@@ -33,11 +33,10 @@ Official SpaceTheme changes are reviewed and merged manually. GitHub Actions
 validates the fork after changes are pushed. Release ZIPs are published manually.
 
 Install this build once using the latest release ZIP and `Steam/Install.cmd`.
-For later updates, open **Top Right Edition → Theme updates → Check and update
-from GitHub**. Windows may ask to open the updater. Confirm the release in its
-window after closing any running game. The updater installs the latest published
-GitHub release, verifies the ZIP and commit, and backs up the installed theme.
-The **Open release page** link leads to the manual installer and release notes.
+For later updates, open **Top Right Edition → Theme updates → Check for updates**.
+Choose **Update** to open the graphical Windows updater. It verifies the ZIP and
+commit, then asks before applying the update and restarting Steam. Close any
+running game first. **Download installer** is available for a manual install.
 See [update details and verification](docs/UPDATES.md).
 
 ![Sharp, scrollable SpaceTheme settings](.github/screenshots/settings.png)

@@ -17,8 +17,8 @@ Millennium sends the theme's GitHub identity to SteamBrew's update service. In
 November 2026 the service returned the official repository but omitted this fork
 when queried for both. Install the current ZIP with `Steam/Install.cmd` once to
 register the Windows updater for your user account. Then open **Top Right Edition
-→ Theme updates → Check and update from GitHub**. The updater checks the published
-release, asks before restarting Steam, and verifies the ZIP hash and tagged commit.
+→ Theme updates → Check for updates**. **Update** opens the graphical Windows
+helper, which verifies the ZIP hash and tagged commit before asking to restart Steam.
 The installed copy of the installer stages the new theme and retains a backup.
 It preserves Millennium's configuration. GitHub commits become available to the
 updater when a release publishes `SpaceTheme-Top-Right.zip`, its `.sha256` file,
