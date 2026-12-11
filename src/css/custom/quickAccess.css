@@ -55,6 +55,9 @@
 @keyframes st-update-spin { to { transform: rotate(360deg); } }
 
 .st-update-status, .st-theme-about p { margin: 0; color: #aeb5bf; font-size: 13px; line-height: 1.5; }
+.st-update-status { min-height: 1.5em; transition: opacity 180ms ease; }
+.st-update-status[aria-busy="true"] { opacity: .72; }
+.st-theme-updates button:disabled { opacity: .6; cursor: default; }
 .st-theme-updates .st-theme-about { flex-wrap: nowrap; }
 .st-theme-about a { flex: none; }
 .st-theme-about svg { width: 16px; height: 16px; fill: currentColor; }
@@ -70,7 +73,7 @@
 .st-update-manual a { margin: 6px 8px 0 0; }
 
 @media (prefers-reduced-motion: reduce) {
-    .st-theme-updates :is(button, a) { transition: none; }
+    .st-theme-updates :is(button, a), .st-update-status { transition: none; }
     .st-theme-updates button[aria-disabled="true"] .st-update-indicator { animation: none; }
 }
 

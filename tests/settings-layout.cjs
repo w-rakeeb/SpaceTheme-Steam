@@ -40,7 +40,10 @@ function css(file, seen = new Set()) {
         await page.evaluate(() => {
             window.releaseRequest = null;
             window.fetch = url => String(url).startsWith('https://api.github.com/')
-                ? new Promise(resolve => { window.releaseRequest = resolve; })
+                ? new Promise(resolve => {
+                    window.checkStarted = performance.now();
+                    window.releaseRequest = resolve;
+                })
                 : Promise.resolve({ok:true,json:async()=>({commit:'a'.repeat(40)})});
         });
         const script=fs.readFileSync(path.join(root,'src/js/themeUpdates.js'),'utf8');
@@ -69,7 +72,10 @@ function css(file, seen = new Set()) {
         assert.ok(await page.getByRole('button',{name:'Update',exact:true}).isVisible());
         await updateLink.click();
         await page.evaluate(()=>window.releaseRequest({ok:true,json:async()=>({tag_name:'v1.4.0-top-right',target_commitish:'a'.repeat(40)})}));
+        assert.match(await page.getByRole('status').textContent(),/Checking GitHub/);
+        assert.equal(await page.getByRole('button',{name:'Update',exact:true}).isDisabled(),true);
         await page.getByRole('status').filter({hasText:'Already up to date'}).waitFor();
+        assert.ok(await page.evaluate(()=>performance.now()-window.checkStarted)>=1950,'Fast responses should keep the loading state visible for around two seconds');
         assert.equal(await page.getByRole('button',{name:'Update',exact:true}).isVisible(),false);
         await updateLink.click();
         await page.evaluate(()=>window.releaseRequest({ok:false}));

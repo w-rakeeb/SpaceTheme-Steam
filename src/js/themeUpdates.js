@@ -19,6 +19,7 @@ const install = update.cloneNode(false);
 install.textContent = 'Update';
 install.hidden = true;
 install.addEventListener('click', () => {
+    if (install.disabled) return;
     status.textContent = 'If Windows asks, open the updater. It will verify the download and ask before restarting Steam.';
     window.location.href = 'spacetheme-topright://update';
 });
@@ -43,8 +44,13 @@ status.textContent = 'Get the latest version from GitHub.';
 async function checkForUpdates() {
     if (update.getAttribute('aria-disabled') === 'true') return;
     update.setAttribute('aria-disabled', 'true');
-    install.hidden = true;
+    install.disabled = true;
+    status.setAttribute('aria-busy', 'true');
     status.textContent = 'Checking GitHub for updates…';
+    const minimumLoadingTime = new Promise(resolve => setTimeout(resolve, 2000));
+    let message;
+    let action = 'Open updater';
+    let current = false;
     try {
         const response = await fetch('https://api.github.com/repos/w-rakeeb/SpaceTheme-Steam/releases/latest', {
             credentials: 'omit', signal: AbortSignal.timeout(10000),
@@ -55,20 +61,22 @@ async function checkForUpdates() {
         const installed = await fetch(new URL('../../metadata.json', import.meta.url), {
             credentials: 'omit', signal: AbortSignal.timeout(3000),
         }).then(result => result.ok ? result.json() : null).catch(() => null);
-        const packagedRelease = 'v1.4.0-top-right';
-        const current = installed?.commit && /^[a-f0-9]{40}$/.test(release.target_commitish)
+        const packagedRelease = 'v1.4.1-top-right';
+        current = installed?.commit && /^[a-f0-9]{40}$/.test(release.target_commitish)
             ? installed.commit === release.target_commitish : release.tag_name === packagedRelease;
-        status.textContent = current ? `Already up to date (${release.tag_name}).`
+        message = current ? `Already up to date (${release.tag_name}).`
             : `Update available: ${release.tag_name}.`;
-        install.textContent = 'Update';
-        install.hidden = current;
+        action = 'Update';
     } catch {
-        status.textContent = 'Steam couldn’t reach GitHub. Open the Windows updater or download the installer.';
-        install.textContent = 'Open updater';
-        install.hidden = false;
-    } finally {
-        update.removeAttribute('aria-disabled');
+        message = 'Steam couldn’t reach GitHub. Open the Windows updater or download the installer.';
     }
+    await minimumLoadingTime;
+    status.textContent = message;
+    status.removeAttribute('aria-busy');
+    install.textContent = action;
+    install.hidden = current;
+    install.disabled = false;
+    update.removeAttribute('aria-disabled');
 }
 update.addEventListener('click', checkForUpdates);
 
