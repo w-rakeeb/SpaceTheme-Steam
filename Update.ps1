@@ -2,18 +2,17 @@
 param([switch]$NoLaunch)
 
 $ErrorActionPreference = 'Stop'
-$base = 'https://github.com/w-rakeeb/SpaceTheme-Steam/releases/download/'
-$api = 'https://api.github.com/repos/w-rakeeb/SpaceTheme-Steam'
+$releases = 'https://github.com/w-rakeeb/SpaceTheme-Steam/releases'
 $stage = $null
 try {
     $installed = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'metadata.json') -Raw | ConvertFrom-Json
     if ($installed.owner -ne 'w-rakeeb' -or $installed.repo -ne 'SpaceTheme-Steam') {
         throw 'This updater must run from an installed Top Right Edition release.'
     }
-    $release = Invoke-RestMethod -Uri "$api/releases/latest" -TimeoutSec 30
-    $tag = $release.tag_name
+    $release = Invoke-RestMethod -UseBasicParsing -Uri "$releases/latest/download/SpaceTheme-Top-Right.json" -TimeoutSec 30
+    $tag = $release.tag
     if ($tag -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') { throw 'Unexpected GitHub release tag.' }
-    $commit = (Invoke-RestMethod -Uri "$api/commits/$tag" -TimeoutSec 30).sha
+    $commit = $release.commit
     if ($commit -notmatch '^[a-f0-9]{40}$') { throw 'GitHub did not identify the release commit.' }
     if ($installed.commit -eq $commit) {
         Write-Host "Already up to date ($tag)."
@@ -27,7 +26,7 @@ try {
     $checksum = Join-Path $stage.FullName 'SpaceTheme-Top-Right.sha256'
     foreach ($asset in @($zip, $checksum)) {
         $name = Split-Path $asset -Leaf
-        Invoke-WebRequest -UseBasicParsing -Uri "$base$tag/$name" -OutFile $asset -TimeoutSec 120
+        Invoke-WebRequest -UseBasicParsing -Uri "$releases/download/$tag/$name" -OutFile $asset -TimeoutSec 120
     }
     $expected = (Get-Content -LiteralPath $checksum -Raw).Trim()
     if ($expected -notmatch '^([a-fA-F0-9]{64})\s+SpaceTheme-Top-Right\.zip$' -or (Get-FileHash -LiteralPath $zip).Hash -ne $Matches[1]) {
