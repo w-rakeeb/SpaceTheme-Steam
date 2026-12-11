@@ -35,7 +35,7 @@ function css(file, seen = new Set()) {
         });
         await page.addStyleTag({content:css('src/css/root.css') + css('src/css/regular.css') + '\n.MillenniumDesktopSidebar{display:flex;flex-direction:column}'});
         await page.addScriptTag({path:path.join(root,'src/js/themeUpdates.js')});
-        const updateLink = page.getByRole('link',{name:'Check and update from GitHub'});
+        const updateLink = page.getByRole('button',{name:'Check for updates'});
         assert.equal(await updateLink.count(),0);
         await page.locator('.MillenniumDesktopSidebar_EditorContent').evaluate(editor => {
             const heading = document.createElement('h3');
@@ -44,7 +44,32 @@ function css(file, seen = new Set()) {
             editor.prepend(heading);
         });
         await updateLink.waitFor();
-        assert.equal(await updateLink.getAttribute('href'),'spacetheme-topright://update');
+        assert.equal(await page.getByRole('link',{name:'Top Right Edition on GitHub'}).getAttribute('href'),'https://github.com/w-rakeeb/SpaceTheme-Steam');
+        await page.emulateMedia({reducedMotion:'reduce'});
+        await updateLink.click();
+        assert.equal(await updateLink.getAttribute('aria-disabled'),'true');
+        assert.equal(await updateLink.locator('.st-update-indicator').evaluate(el=>getComputedStyle(el).animationName),'none');
+        await page.getByRole('status').filter({hasText:'Continue in the updater window'}).waitFor();
+        await page.evaluate(() => {
+            const menu = document.createElement('div');
+            menu.className = 'DialogMenuPosition visible';
+            const list = document.createElement('div');
+            list.className = '_DialogInputContainer';
+            for (const label of ['General','Top Right Edition','Store','Colors']) {
+                const item = document.createElement('div');
+                item.className = '_2oAiZidGyUxL-hfupFDQ2m';
+                item.textContent = label;
+                list.append(item);
+            }
+            menu.append(list);
+            document.body.append(menu);
+        });
+        const menu = page.locator('.DialogMenuPosition');
+        await menu.locator('.st-edition-tab-last').waitFor();
+        const colors = await menu.getByText('Colors',{exact:true}).boundingBox();
+        const edition = await menu.getByText('Top Right Edition',{exact:true}).boundingBox();
+        assert.ok(edition.y >= colors.y+colors.height);
+        await menu.evaluate(el=>el.remove());
         for (const [width,height] of [[1010,640],[1280,720],[1920,1080],[2560,1440]]) {
             await page.setViewportSize({width,height});
             const state = await page.locator('.MillenniumDesktopSidebar').evaluate(el => {
