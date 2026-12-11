@@ -3,27 +3,38 @@
     flex-shrink: 0;
     margin: 12px 0;
     border-radius: var(--st-border-radius);
-    background-color: rgb(var(--st-color-2));
 }
 
-.st-theme-updates > div {
+.st-theme-updates .st-theme-row {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 8px;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 8px;
     padding: 12px;
+    border: 12px solid rgb(var(--st-color-2));
+    border-top: 0;
+    border-radius: 0 0 var(--st-border-radius) var(--st-border-radius);
+    background-color: rgb(var(--st-color-3));
+}
+
+.st-theme-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 .st-theme-updates :is(button, a) {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    min-height: 38px;
+    min-height: 34px;
     box-sizing: border-box;
     padding: 6px 12px;
     border: 1px solid transparent;
     border-radius: var(--st-border-radius);
-    background-color: rgb(var(--st-color-3));
+    background-color: rgb(var(--st-color-4));
     color: #fff !important;
     font: inherit;
     font-weight: 600;
@@ -36,12 +47,7 @@
     background-color: rgb(var(--st-color-5));
 }
 
-.st-theme-updates button {
-    background-color: rgba(var(--st-accent-1), .2);
-    border-color: rgba(var(--st-accent-1), .55);
-}
-
-.st-theme-updates button:hover { background-color: rgba(var(--st-accent-1), .35); }
+.st-theme-updates button { border-color: rgb(var(--st-color-5)); }
 .st-theme-updates button:active { transform: scale(.97); }
 .st-theme-updates :is(button, a):focus-visible { outline: 2px solid rgb(var(--st-accent-2)); outline-offset: 2px; }
 .st-update-indicator { display: inline-block; font-size: 19px; line-height: 1; }
@@ -49,8 +55,7 @@
 @keyframes st-update-spin { to { transform: rotate(360deg); } }
 
 .st-update-status, .st-theme-about p { margin: 0; color: #aeb5bf; font-size: 13px; line-height: 1.5; }
-.st-update-status { padding: 4px 12px 0; }
-.st-theme-updates .st-theme-about { flex-wrap: nowrap; justify-content: space-between; border-top: 1px solid rgb(var(--st-color-5)); }
+.st-theme-updates .st-theme-about { flex-wrap: nowrap; }
 .st-theme-about a { flex: none; }
 .st-theme-about svg { width: 16px; height: 16px; fill: currentColor; }
 

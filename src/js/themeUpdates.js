@@ -3,9 +3,13 @@ updateSection.className = 'st-theme-updates';
 const heading = document.createElement('h3');
 heading.className = 'SettingsDialogSubHeader';
 heading.textContent = 'Theme updates';
+const row = document.createElement('div');
+row.className = 'st-theme-row';
 const actions = document.createElement('div');
+actions.className = 'st-theme-actions';
 const update = document.createElement('button');
 update.type = 'button';
+update.className = 'DialogButton';
 const indicator = document.createElement('span');
 indicator.className = 'st-update-indicator';
 indicator.setAttribute('aria-hidden', 'true');
@@ -20,25 +24,25 @@ actions.append(update, releases);
 const status = document.createElement('p');
 status.className = 'st-update-status';
 status.setAttribute('role', 'status');
-status.textContent = 'Checks GitHub for the latest release. You confirm before Steam restarts.';
+status.textContent = 'Get the latest version from GitHub.';
 update.addEventListener('click', () => {
     if (update.getAttribute('aria-disabled') === 'true') return;
     update.setAttribute('aria-disabled', 'true');
     status.textContent = 'Opening the Windows updater…';
     window.setTimeout(() => {
         update.removeAttribute('aria-disabled');
-        status.textContent = 'Continue in the updater window. If it didn’t open, use Release notes.';
+        status.textContent = 'Continue in the updater window or open Release notes.';
     }, 1600);
     window.location.href = 'spacetheme-topright://update';
 });
 
 const about = document.createElement('div');
-about.className = 'st-theme-about';
+about.className = 'st-theme-row st-theme-about';
 const credit = document.createElement('div');
 const creator = document.createElement('strong');
-creator.textContent = 'Top Right Edition by w-rakeeb';
+creator.textContent = 'Maintained by w-rakeeb';
 const description = document.createElement('p');
-description.textContent = 'Based on SpaceTheme by SpaceEnergy. Adds the header profile, shortcuts, and a clearer Downloads graph.';
+description.textContent = 'Original theme by SpaceEnergy. Adds the header profile, shortcuts, and Downloads graph styling.';
 credit.append(creator, description);
 const github = releases.cloneNode(false);
 github.href = 'https://github.com/w-rakeeb/SpaceTheme-Steam';
@@ -52,26 +56,35 @@ path.setAttribute('d', 'M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.49c-2.2
 icon.append(path);
 github.append(icon);
 about.append(credit, github);
-updateSection.append(heading, status, actions, about);
+const aboutHeading = heading.cloneNode(false);
+aboutHeading.textContent = 'About Top Right Edition';
+row.append(status, actions);
+updateSection.append(heading, row, aboutHeading, about);
 
 function showThemeUpdates() {
-    const editor = document.querySelector('.MillenniumDesktopSidebar[data-focused-item-type="THEME"] .MillenniumDesktopSidebar_EditorContent');
+    const editor = document.querySelector('.MillenniumDesktopSidebar_Editor[data-theme-name="SpaceTheme for Steam"] .MillenniumDesktopSidebar_EditorContent');
     const shortcuts = Array.from(editor?.querySelectorAll('.SettingsDialogSubHeader, .DialogSubHeader') ?? [])
         .find(title => title.textContent.trim() === 'Header shortcuts');
     const pane = shortcuts?.closest('.DialogBody') ?? editor;
     if (shortcuts && updateSection.parentNode !== pane) pane.append(updateSection);
     if (!shortcuts && updateSection.isConnected) updateSection.remove();
 
-    if (!editor) return;
-    for (const menu of document.querySelectorAll('.DialogMenuPosition.visible ._DialogInputContainer')) {
+    for (const menu of document.querySelectorAll('.DialogMenuPosition ._DialogInputContainer')) {
         const tabs = Array.from(menu.querySelectorAll('._2oAiZidGyUxL-hfupFDQ2m'));
-        const custom = tabs.find(item => item.textContent.trim() === 'Top Right Edition');
-        if (custom && tabs.some(item => item.textContent.trim() === 'General')) {
+        const custom = editor && tabs.some(item => item.textContent.trim() === 'General')
+            ? tabs.find(item => item.textContent.trim() === 'Top Right Edition') : null;
+        for (const item of menu.querySelectorAll('.st-edition-tab-last')) {
+            if (item !== custom) {
+                item.parentElement.classList.remove('st-edition-tab-list');
+                item.classList.remove('st-edition-tab-last');
+            }
+        }
+        if (custom && !custom.classList.contains('st-edition-tab-last')) {
             custom.parentElement.classList.add('st-edition-tab-list');
             custom.classList.add('st-edition-tab-last');
         }
     }
 }
 
-new MutationObserver(showThemeUpdates).observe(document.body, { childList: true, subtree: true });
+new MutationObserver(showThemeUpdates).observe(document.body, { childList: true, subtree: true, characterData: true });
 showThemeUpdates();

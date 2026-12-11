@@ -20,7 +20,10 @@ function css(file, seen = new Set()) {
             editor.dataset.focusedItemType='THEME';
             add(editor, 'MillenniumDesktopSidebar_Title', 'SpaceTheme for Steam');
             add(editor, 'MillenniumDesktopSidebar_EditorHeader', 'General');
-            const content = add(editor, 'MillenniumDesktopSidebar_EditorContent');
+            const themeEditor = add(editor, 'MillenniumDesktopSidebar_Editor');
+            themeEditor.dataset.themeName = 'SpaceTheme for Steam';
+            themeEditor.style.display = 'contents';
+            const content = add(themeEditor, 'MillenniumDesktopSidebar_EditorContent');
             const row = add(content, 'eKmEXJCm_lgme24Fp_HWt');row.id='setting-row';
             const label = add(row, '_2tALpM7z8naXJ35Pp5fNAG');label.id='setting-label';
             add(label, '_2VcTlXFC64Jtg9gvtT6cmY', 'Always show sidebar');
@@ -52,7 +55,7 @@ function css(file, seen = new Set()) {
         await page.getByRole('status').filter({hasText:'Continue in the updater window'}).waitFor();
         await page.evaluate(() => {
             const menu = document.createElement('div');
-            menu.className = 'DialogMenuPosition visible';
+            menu.className = 'DialogMenuPosition';
             const list = document.createElement('div');
             list.className = '_DialogInputContainer';
             for (const label of ['General','Top Right Edition','Store','Colors']) {
@@ -66,9 +69,14 @@ function css(file, seen = new Set()) {
         });
         const menu = page.locator('.DialogMenuPosition');
         await menu.locator('.st-edition-tab-last').waitFor();
+        await menu.evaluate(el=>el.classList.add('visible'));
         const colors = await menu.getByText('Colors',{exact:true}).boundingBox();
         const edition = await menu.getByText('Top Right Edition',{exact:true}).boundingBox();
         assert.ok(edition.y >= colors.y+colors.height);
+        await menu.evaluate(el=>{el.classList.remove('visible');el.classList.add('visible');});
+        assert.equal((await menu.getByText('Top Right Edition',{exact:true}).boundingBox()).y,edition.y);
+        await menu.locator('.st-edition-tab-last').evaluate(el=>el.firstChild.data='Another option');
+        await menu.locator('.st-edition-tab-last').waitFor({state:'detached'});
         await menu.evaluate(el=>el.remove());
         for (const [width,height] of [[1010,640],[1280,720],[1920,1080],[2560,1440]]) {
             await page.setViewportSize({width,height});

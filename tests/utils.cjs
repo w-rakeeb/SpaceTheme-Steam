@@ -23,6 +23,18 @@ const assert = require('node:assert/strict');
         },source);
         assert.deepEqual(result,{immediate:true,immediateObservers:0,scoped:true});
         const main = fs.readFileSync(path.resolve(__dirname,'../src/js/libraryroot.custom.js'),'utf8');
+        const entry = fs.readFileSync(path.resolve(__dirname,'../src/js/libraryEntry.js'),'utf8');
+        const startCount = await page.evaluate(async source => {
+            let calls = 0;
+            const start = new Function('loadTheme', source.replace("import('./libraryroot.custom.js')", 'loadTheme()'));
+            const loadTheme = () => { calls++; return Promise.resolve(); };
+            start(loadTheme);
+            start(loadTheme);
+            await document[Symbol.for('SpaceTheme.TopRight.Library')];
+            start(loadTheme);
+            return calls;
+        }, entry);
+        assert.equal(startCount,1,'repeated injections must initialize the Library only once');
         const hover = main.match(/function wrapSidebarCollections\([\s\S]*?\n}\s*setupGamesHovers\(\);/)[0];
         await page.evaluate(({source,hover}) => {
             const container=document.createElement('div'); container.className='_1ijTaXJJA5YWl_fW2IxcaT';

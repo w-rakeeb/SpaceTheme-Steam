@@ -3,36 +3,6 @@ import { setupHeaderControls } from './headerControls.js';
 import { moveControl } from './moveControl.js';
 import './themeUpdates.js';
 
-// Create Loading Screen
-const createLoadingDiv = () => {
-    const loadingDiv = document.createElement('div');
-    loadingDiv.id = 'st-loading-div';
-
-    // Radial Loader
-    const loadingIndicator = document.createElement('div');
-    loadingIndicator.className = 'st-radial-loader';
-
-    loadingDiv.appendChild(loadingIndicator);
-
-    // Apply to body
-    document.body.appendChild(loadingDiv);
-
-    // Timer
-    setTimeout(() => {
-        document.body.removeChild(loadingDiv);
-    }, 2500);
-};
-
-// Patch to body
-waitForElement(CssClassNames.HtmlRoot).then(() => {
-    if (!document.getElementById('st-loading-div')) {
-        createLoadingDiv();
-    }
-});
-
-
-
-
 // Store Sidebar Width fix
 async function syncWidthIfTargetHidden() {
     const sourceClass = CssClassNames.Library.Body;
@@ -455,9 +425,15 @@ function syncUserPanelWidth() {
     };
 
     const setupElements = () => {
-        sourceEl = document.querySelector(sourceClass);
-        userPanelEl = document.querySelector(userPanelSelector);
-        downloadBarEl = document.querySelector(downloadBarSelector);
+        const source = document.querySelector(sourceClass);
+        const panel = document.querySelector(userPanelSelector);
+        const downloadBar = document.querySelector(downloadBarSelector);
+        if (source === sourceEl && panel === userPanelEl && downloadBar === downloadBarEl) return;
+        sourceEl = source;
+        userPanelEl = panel;
+        downloadBarEl = downloadBar;
+        sourceObserver?.disconnect();
+        sourceResizeObserver?.disconnect();
 
         if (sourceEl && (userPanelEl || downloadBarEl)) {
             bindObservers();
