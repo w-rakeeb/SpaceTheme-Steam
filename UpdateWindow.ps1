@@ -29,7 +29,11 @@ try {
     $close.Text = 'Close'
     $close.SetBounds(324, 87, 80, 28)
     $close.Add_Click({ $form.Close() })
-    $form.Controls.AddRange(@($label, $bar, $close))
+    $restart = [Windows.Forms.Button]::new()
+    $restart.Text = 'Restart Steam'
+    $restart.SetBounds(200, 87, 116, 28)
+    $restart.Visible = $false
+    $form.Controls.AddRange(@($label, $bar, $restart, $close))
 
     $state = @{job=(Start-Job -ScriptBlock { param($script, $dir) & $script -StagePath $dir } -ArgumentList (Join-Path $PSScriptRoot 'Update.ps1'), $stage.FullName); applying=$false}
     $timer.Interval = 200
@@ -58,9 +62,12 @@ try {
             return
         }
         $release = Get-Content -LiteralPath $marker -Raw | ConvertFrom-Json
-        $label.Text = "SpaceTheme $($release.tag) is ready to install."
-        $choice = [Windows.Forms.MessageBox]::Show($form, 'Restart Steam now to apply the verified update?', 'SpaceTheme update ready', 'YesNo', 'Question', 'Button2')
-        if ($choice -ne 'Yes') { $form.Close(); return }
+        $bar.Value = 100
+        $label.Text = "SpaceTheme $($release.tag) is verified. Restart Steam to apply it."
+        $restart.Visible = $true
+    })
+    $restart.Add_Click({
+        $restart.Visible = $false
         $state.applying = $true
         $close.Enabled = $false
         $label.Text = 'Applying the update and restarting Steam...'
