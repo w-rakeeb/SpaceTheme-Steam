@@ -37,6 +37,8 @@ For later updates, open **Top Right Edition → Theme updates → Check for upda
 Choose **Update** to open the graphical Windows updater. It verifies the ZIP and
 commit, then asks before applying the update and restarting Steam. Close any
 running game first. **Download installer** is available for a manual install.
+If Steam doesn't open the updater, press **Win+R** in Windows and enter
+`spacetheme-topright://update`. You can also download the ZIP under **Manual installation**.
 See [update details and verification](docs/UPDATES.md).
 
 ![Sharp, scrollable SpaceTheme settings](.github/screenshots/settings.png)

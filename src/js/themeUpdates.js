@@ -18,10 +18,17 @@ update.append(indicator, 'Check for updates');
 const install = update.cloneNode(false);
 install.textContent = 'Update';
 install.hidden = true;
+const updaterUrl = 'spacetheme-topright://update';
 install.addEventListener('click', () => {
     if (install.disabled) return;
-    status.textContent = 'If Windows asks, open the updater. It will verify the download and ask before restarting Steam.';
-    window.location.href = 'spacetheme-topright://update';
+    try {
+        const system = window.SteamClient?.System ?? window.opener?.SteamClient?.System;
+        system.OpenInSystemBrowser(updaterUrl);
+        status.textContent = 'If the Windows updater doesn’t open, press Win+R and enter ' + updaterUrl;
+    } catch {
+        status.textContent = 'Open the Windows updater with Win+R and enter ' + updaterUrl + ', or download the installer below.';
+        manual.open = true;
+    }
 });
 const releases = document.createElement('a');
 releases.href = 'https://github.com/w-rakeeb/SpaceTheme-Steam/releases/latest';
@@ -61,7 +68,7 @@ async function checkForUpdates() {
         const installed = await fetch(new URL('../../metadata.json', import.meta.url), {
             credentials: 'omit', signal: AbortSignal.timeout(3000),
         }).then(result => result.ok ? result.json() : null).catch(() => null);
-        const packagedRelease = 'v1.4.1-top-right';
+        const packagedRelease = 'v1.4.2-top-right';
         current = installed?.commit && /^[a-f0-9]{40}$/.test(release.target_commitish)
             ? installed.commit === release.target_commitish : release.tag_name === packagedRelease;
         message = current ? `Already up to date (${release.tag_name}).`

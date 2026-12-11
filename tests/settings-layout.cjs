@@ -69,7 +69,16 @@ function css(file, seen = new Set()) {
         assert.equal(await updateLink.locator('.st-update-indicator').evaluate(el=>getComputedStyle(el).animationName),'none');
         await page.evaluate(()=>window.releaseRequest({ok:true,json:async()=>({tag_name:'v1.4.0-top-right',target_commitish:'b'.repeat(40)})}));
         await page.getByRole('status').filter({hasText:'Update available: v1.4.0-top-right'}).waitFor();
-        assert.ok(await page.getByRole('button',{name:'Update',exact:true}).isVisible());
+        const install = page.getByRole('button',{name:'Update',exact:true});
+        await page.evaluate(() => {
+            window.SteamClient = {System: {OpenInSystemBrowser(url) { this.openedUrl = url; }}};
+        });
+        await install.click();
+        assert.equal(await page.evaluate(() => window.SteamClient.System.openedUrl),'spacetheme-topright://update');
+        assert.match(await page.getByRole('status').textContent(),/Win\+R/);
+        await page.evaluate(() => { delete window.SteamClient; });
+        await install.click();
+        assert.ok(await download.isVisible());
         await updateLink.click();
         await page.evaluate(()=>window.releaseRequest({ok:true,json:async()=>({tag_name:'v1.4.0-top-right',target_commitish:'a'.repeat(40)})}));
         assert.match(await page.getByRole('status').textContent(),/Checking GitHub/);
