@@ -32,9 +32,12 @@ Store columns and the footer adapt to the embedded browser width.
 Official SpaceTheme changes are reviewed and merged manually. GitHub Actions
 validates the fork after changes are pushed. Release ZIPs are published manually.
 
-SteamBrew's update service currently omits this fork, so Millennium's Updates
-tab won't list these releases. To update, download the latest release ZIP,
-extract it, and run `Steam/Install.cmd` after closing any running game.
+Install this build once using the latest release ZIP and `Steam/Install.cmd`.
+For later updates, open **Top Right Edition → Theme updates → Check and update
+from GitHub**. Windows may ask to open the updater. Confirm the release in its
+window after closing any running game. The updater installs the latest published
+GitHub release, verifies the ZIP and commit, and backs up the installed theme.
+The **Open release page** link leads to the manual installer and release notes.
 See [update details and verification](docs/UPDATES.md).
 
 ![Sharp, scrollable SpaceTheme settings](.github/screenshots/settings.png)

@@ -15,8 +15,13 @@ request. The workflow has read-only permissions.
 
 Millennium sends the theme's GitHub identity to SteamBrew's update service. In
 November 2026 the service returned the official repository but omitted this fork
-when queried for both. Until that service lists the fork, update by extracting
-the latest release ZIP and running `Steam/Install.cmd` after closing any running game.
+when queried for both. Install the current ZIP with `Steam/Install.cmd` once to
+register the Windows updater for your user account. Then open **Top Right Edition
+→ Theme updates → Check and update from GitHub**. The updater checks the published
+release, asks before restarting Steam, and verifies the ZIP hash and tagged commit.
+The installed copy of the installer stages the new theme and retains a backup.
+It preserves Millennium's configuration. GitHub commits become available to the
+updater when a release ZIP and its SHA-256 file are published.
 
 Theme settings are available under **Top Right Edition** in the settings dropdown.
 **Profile layout** contains the position setting, and **Header shortcuts** contains

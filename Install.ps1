@@ -1,10 +1,13 @@
 [CmdletBinding()]
 param(
     [string]$SteamPath,
-    [switch]$NoLaunch
+    [switch]$NoLaunch,
+    [string]$PayloadPath,
+    [switch]$PreserveSettings
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $PayloadPath) { $PayloadPath = $PSScriptRoot }
 
 function Set-Property($Object, [string]$Name, $Value) {
     $Object | Add-Member -NotePropertyName $Name -NotePropertyValue $Value -Force
@@ -36,19 +39,23 @@ $backup = $null
 $oldThemeMoved = $false
 $newThemeMoved = $false
 $configWriteStarted = $false
+$installLock = $null
 try {
+    $installLock = [Threading.Mutex]::new($false, 'Local\SpaceThemeTopRightInstaller')
+    try { $locked = $installLock.WaitOne(0) } catch [Threading.AbandonedMutexException] { $locked = $true }
+    if (-not $locked) { throw 'A SpaceTheme installation is already running.' }
     Write-Host 'SpaceTheme - Top Right Edition' -ForegroundColor Cyan
-    foreach ($required in @('skin.json', 'src', 'options', 'LICENSE')) {
-        if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot $required))) {
+    $payload = @('skin.json', 'src', 'options', 'LICENSE', 'Install.ps1', 'Update.ps1')
+    foreach ($required in $payload) {
+        if (-not (Test-Path -LiteralPath (Join-Path $PayloadPath $required))) {
             throw 'Extract the complete theme ZIP first, then run Install.cmd inside the extracted folder.'
         }
     }
-    $manifest = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'skin.json') -Raw | ConvertFrom-Json
+    $manifest = Get-Content -LiteralPath (Join-Path $PayloadPath 'skin.json') -Raw | ConvertFrom-Json
     if ($manifest.github.owner -ne 'w-rakeeb' -or $manifest.github.repo_name -ne 'SpaceTheme-Steam') {
         throw 'This installer requires the SpaceTheme Top Right Edition package.'
     }
-    $payload = @('skin.json', 'src', 'options', 'LICENSE')
-    $metadataPath = Join-Path $PSScriptRoot 'metadata.json'
+    $metadataPath = Join-Path $PayloadPath 'metadata.json'
     if (Test-Path -LiteralPath $metadataPath) {
         $metadata = Get-Content -LiteralPath $metadataPath -Raw | ConvertFrom-Json
         if ($metadata.owner -ne 'w-rakeeb' -or $metadata.repo -ne 'SpaceTheme-Steam' -or $metadata.commit -notmatch '^[a-f0-9]{40}$') {
@@ -83,7 +90,8 @@ try {
     if (-not (Test-Path -LiteralPath $configPath) -or -not (Test-Path -LiteralPath (Join-Path $millennium 'bin'))) {
         throw 'Install Millennium from https://steambrew.app/ and start Steam once, then run this installer again.'
     }
-    if ($PSScriptRoot.TrimEnd('\') -eq $target.TrimEnd('\') -or $PSScriptRoot.StartsWith($target.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
+    $PayloadPath = (Resolve-Path -LiteralPath $PayloadPath).Path
+    if ($PayloadPath.TrimEnd('\') -eq $target.TrimEnd('\') -or $PayloadPath.StartsWith($target.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
         throw 'Run this installer from an extracted download outside the installed theme folder.'
     }
     # Validate configuration before asking Steam to close or changing any files.
@@ -116,12 +124,16 @@ try {
     }
     if ($null -eq $config.themes.conditions) { Set-Property $config.themes 'conditions' ([pscustomobject]@{}) }
     if ($null -eq $config.themes.conditions.Steam) { Set-Property $config.themes.conditions 'Steam' ([pscustomobject]@{}) }
-    Set-Property $config.themes 'activeTheme' 'Steam'
-    Set-Property $config.themes 'allowedScripts' $true
-    Set-Property $config.themes 'allowedStyles' $true
-    Set-Property $config.general 'injectCSS' $true
-    Set-Property $config.general 'injectJavascript' $true
-    Set-Property $config.themes.conditions.Steam 'Userpanel position' 'Top right'
+    if (-not $PreserveSettings) {
+        Set-Property $config.themes 'activeTheme' 'Steam'
+        Set-Property $config.themes 'allowedScripts' $true
+        Set-Property $config.themes 'allowedStyles' $true
+        Set-Property $config.general 'injectCSS' $true
+        Set-Property $config.general 'injectJavascript' $true
+        if ($null -eq $config.themes.conditions.Steam.'Userpanel position') {
+            Set-Property $config.themes.conditions.Steam 'Userpanel position' 'Top right'
+        }
+    }
     $json = $config | ConvertTo-Json -Depth 100
 
     $backup = Join-Path $millennium ('backups\SpaceTheme-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
@@ -131,7 +143,7 @@ try {
     $stage = Join-Path $backup 'new-theme'
     New-Item -ItemType Directory -Path $stage | Out-Null
     foreach ($name in $payload) {
-        $source = Join-Path $PSScriptRoot $name
+        $source = Join-Path $PayloadPath $name
         Assert-NoLink $source
         if (Get-ChildItem -LiteralPath $source -Recurse -Force | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint }) {
             throw "The package contains linked files: $name"
@@ -140,7 +152,7 @@ try {
     }
     foreach ($file in Get-ChildItem -LiteralPath $stage -File -Recurse) {
         $relative = $file.FullName.Substring($stage.Length + 1)
-        if ((Get-FileHash -LiteralPath $file.FullName).Hash -ne (Get-FileHash -LiteralPath (Join-Path $PSScriptRoot $relative)).Hash) {
+        if ((Get-FileHash -LiteralPath $file.FullName).Hash -ne (Get-FileHash -LiteralPath (Join-Path $PayloadPath $relative)).Hash) {
             throw "Copy verification failed: $relative"
         }
     }
@@ -151,13 +163,25 @@ try {
     }
     Move-Item -LiteralPath $stage -Destination $target
     $newThemeMoved = $true
-    $tempConfig = Join-Path (Split-Path $configPath) ('config-' + [guid]::NewGuid().ToString('N') + '.tmp')
-    [IO.File]::WriteAllText($tempConfig, $json, (New-Object Text.UTF8Encoding($false)))
-    [IO.File]::Replace($tempConfig, $configPath, (Join-Path $backup 'config-before-replace.json'))
-    $configWriteStarted = $true
-    Write-Host 'Installed and enabled SpaceTheme with the top-right profile.' -ForegroundColor Green
+    if (-not $PreserveSettings) {
+        $tempConfig = Join-Path (Split-Path $configPath) ('config-' + [guid]::NewGuid().ToString('N') + '.tmp')
+        [IO.File]::WriteAllText($tempConfig, $json, (New-Object Text.UTF8Encoding($false)))
+        [IO.File]::Replace($tempConfig, $configPath, (Join-Path $backup 'config-before-replace.json'))
+        $configWriteStarted = $true
+    }
+    Write-Host 'Installed SpaceTheme Top Right Edition.' -ForegroundColor Green
     Write-Host "Backup: $backup"
-    if (-not $NoLaunch) { Start-Process -FilePath $steamExe -WorkingDirectory $SteamPath }
+    if (-not $NoLaunch) {
+        $protocol = 'HKCU:\Software\Classes\spacetheme-topright'
+        $null = New-Item -Path "$protocol\shell\open\command" -Force
+        Set-Item -Path $protocol -Value 'URL:SpaceTheme Top Right Edition Update'
+        New-ItemProperty -Path $protocol -Name 'URL Protocol' -Value '' -Force | Out-Null
+        $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+        $updater = Join-Path $target 'Update.ps1'
+        # The URL supplies no command-line arguments to the updater.
+        Set-Item -Path "$protocol\shell\open\command" -Value ('"{0}" -NoProfile -ExecutionPolicy Bypass -File "{1}"' -f $powershell, $updater)
+        Start-Process -FilePath $steamExe -WorkingDirectory $SteamPath
+    }
     exit 0
 } catch {
     $failure = $_.Exception.Message
@@ -171,4 +195,7 @@ try {
     Write-Host "Installation stopped: $failure" -ForegroundColor Red
     if ($backup) { Write-Host "Recovery files: $backup" }
     exit 1
+} finally {
+    if ($locked) { $installLock.ReleaseMutex() }
+    if ($installLock) { $installLock.Dispose() }
 }

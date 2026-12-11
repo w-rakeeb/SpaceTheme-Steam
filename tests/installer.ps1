@@ -35,6 +35,12 @@ if (Test-Path -LiteralPath (Join-Path $repo 'metadata.json')) {
     Assert ((Get-FileHash (Join-Path $fixture 'millennium\themes\Steam\metadata.json')).Hash -eq (Get-FileHash (Join-Path $repo 'metadata.json')).Hash) 'Update metadata missing or changed.'
 }
 Assert ((Install $fixture) -eq 0) 'Repeat installation failed.'
+$configFile = Join-Path $fixture 'millennium\config\config.json'
+$configHash = (Get-FileHash -LiteralPath $configFile).Hash
+$installedScript = Join-Path $fixture 'millennium\themes\Steam\Install.ps1'
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installedScript -SteamPath $fixture -PayloadPath $repo -PreserveSettings -NoLaunch
+Assert ($LASTEXITCODE -eq 0) 'Update from the installed installer failed.'
+Assert ((Get-FileHash -LiteralPath $configFile).Hash -eq $configHash) 'Update changed Millennium settings.'
 
 $invalid = New-Fixture 'invalid config' '{broken'
 Assert ((Install $invalid) -ne 0) 'Malformed configuration was accepted.'

@@ -1,4 +1,29 @@
 /* Keep the native Millennium editor sharp and scrollable without scaling its text. */
+.st-theme-updates {
+    margin-bottom: 12px;
+    border-radius: var(--st-border-radius);
+    background-color: rgb(var(--st-color-2));
+}
+
+.st-theme-updates > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px;
+}
+
+.st-theme-updates a {
+    padding: 8px 12px;
+    border-radius: var(--st-border-radius);
+    background-color: rgb(var(--st-color-3));
+    color: #fff;
+}
+
+.st-theme-updates a:hover,
+.st-theme-updates a:focus-visible {
+    background-color: rgb(var(--st-color-5));
+}
+
 body .MillenniumDesktopSidebar {
     --sidebar-width: min(760px, calc(100vw - 32px));
     position: fixed;

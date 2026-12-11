@@ -34,6 +34,17 @@ function css(file, seen = new Set()) {
             for (let i=0;i<30;i++) add(content, 'DialogBody', 'Window Controls / Sidebar width / Userpanel position').style.height='60px';
         });
         await page.addStyleTag({content:css('src/css/root.css') + css('src/css/regular.css') + '\n.MillenniumDesktopSidebar{display:flex;flex-direction:column}'});
+        await page.addScriptTag({path:path.join(root,'src/js/themeUpdates.js')});
+        const updateLink = page.getByRole('link',{name:'Check and update from GitHub'});
+        assert.equal(await updateLink.count(),0);
+        await page.locator('.MillenniumDesktopSidebar_EditorContent').evaluate(editor => {
+            const heading = document.createElement('h3');
+            heading.className = 'SettingsDialogSubHeader';
+            heading.textContent = 'Header shortcuts';
+            editor.prepend(heading);
+        });
+        await updateLink.waitFor();
+        assert.equal(await updateLink.getAttribute('href'),'spacetheme-topright://update');
         for (const [width,height] of [[1010,640],[1280,720],[1920,1080],[2560,1440]]) {
             await page.setViewportSize({width,height});
             const state = await page.locator('.MillenniumDesktopSidebar').evaluate(el => {
@@ -51,6 +62,8 @@ function css(file, seen = new Set()) {
             assert.ok(row.labelWidth>400 && row.labelRight<row.controlLeft && row.controlWidth<100,JSON.stringify(row));
             assert.ok(await page.locator('#slider-control').evaluate(el=>el.getBoundingClientRect().width>500),'slider uses the full option width');
         }
+        await page.getByRole('heading',{name:'Header shortcuts'}).evaluate(heading=>heading.remove());
+        await updateLink.waitFor({state:'detached'});
         console.log('PASS: settings dialog remains unscaled, bounded and scrollable at four window sizes.');
     } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exit(1);});

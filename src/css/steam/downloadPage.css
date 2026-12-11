@@ -44,13 +44,18 @@
 
 
 /* Download Speed */
-._1BxZDLT8KveuJzn-1q4NTP .OS07NfYlp6v-Eh5oQ7dwn {
-    color: rgb(var(--st-accent-1));
+._3KDkLoCR8OM8xfdQysKn9t ._3GBFL10vEfhI28U95WaqMj {
+    flex: 1 1 0;
+    min-width: 0;
+    margin-left: clamp(64px, 12vw, 200px);
 }
 
+._3KDkLoCR8OM8xfdQysKn9t ._1BxZDLT8KveuJzn-1q4NTP {
+    mask-image: none;
+}
 
-._3KDkLoCR8OM8xfdQysKn9t ._30N3oYMkrAbxU-Vxc_1l6C {
-    opacity: 0;
+._1BxZDLT8KveuJzn-1q4NTP .OS07NfYlp6v-Eh5oQ7dwn {
+    color: rgb(var(--st-accent-1));
 }
 
 

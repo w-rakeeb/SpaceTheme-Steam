@@ -1,6 +1,7 @@
 import { waitForElement, createContainerTracker, getFiber, CssClassNames } from './utils.js';
 import { setupHeaderControls } from './headerControls.js';
 import { moveControl } from './moveControl.js';
+import './themeUpdates.js';
 
 // Create Loading Screen
 const createLoadingDiv = () => {
