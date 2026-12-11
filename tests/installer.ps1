@@ -49,6 +49,11 @@ $unsupported = New-Fixture 'unsupported config' '{"themes":42}'
 Assert ((Install $unsupported) -ne 0) 'Unsupported configuration structure was accepted.'
 Assert (Test-Path -LiteralPath (Join-Path $unsupported 'millennium\themes\Steam\old.txt')) 'Unsupported config modified the original theme.'
 
+$blocked = New-Fixture 'Steam startup blocked' '{}'
+Set-Content -LiteralPath (Join-Path $blocked 'Steam.cfg') -Value 'BootStrapperInhibitAll=Enable'
+Assert ((Install $blocked) -ne 0) 'Steam.cfg startup blocker was ignored.'
+Assert (Test-Path -LiteralPath (Join-Path $blocked 'millennium\themes\Steam\old.txt')) 'Blocked install modified the original theme.'
+
 $locked = New-Fixture 'locked configuration' '{}'
 $lockedConfig = Join-Path $locked 'millennium\config\config.json'
 $handle = [IO.File]::Open($lockedConfig, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)

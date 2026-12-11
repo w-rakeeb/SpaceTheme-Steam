@@ -90,6 +90,9 @@ try {
     if (-not (Test-Path -LiteralPath $configPath) -or -not (Test-Path -LiteralPath (Join-Path $millennium 'bin'))) {
         throw 'Install Millennium from https://steambrew.app/ and start Steam once, then run this installer again.'
     }
+    if (Test-Path -LiteralPath (Join-Path $SteamPath 'Steam.cfg')) {
+        throw 'Millennium cannot start with Steam.cfg present. Resolve the Steam startup error before installing the theme.'
+    }
     $PayloadPath = (Resolve-Path -LiteralPath $PayloadPath).Path
     if ($PayloadPath.TrimEnd('\') -eq $target.TrimEnd('\') -or $PayloadPath.StartsWith($target.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
         throw 'Run this installer from an extracted download outside the installed theme folder.'

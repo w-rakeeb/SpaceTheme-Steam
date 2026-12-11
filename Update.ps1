@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param()
+param([switch]$NoLaunch)
 
 $ErrorActionPreference = 'Stop'
 $base = 'https://github.com/w-rakeeb/SpaceTheme-Steam/releases/download/'
@@ -40,7 +40,9 @@ try {
     if ($metadata.commit -ne $commit) { throw 'The downloaded package does not match the GitHub release commit.' }
 
     $steamPath = Split-Path (Split-Path (Split-Path $PSScriptRoot))
-    & (Join-Path $PSHOME 'powershell.exe') -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Install.ps1') -SteamPath $steamPath -PayloadPath $payload -PreserveSettings
+    $installerArgs = @('-SteamPath', $steamPath, '-PayloadPath', $payload, '-PreserveSettings')
+    if ($NoLaunch) { $installerArgs += '-NoLaunch' }
+    & (Join-Path $PSHOME 'powershell.exe') -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Install.ps1') @installerArgs
     if ($LASTEXITCODE) { throw 'Installation failed. See the recovery message above.' }
 } catch {
     Write-Host $_.Exception.Message -ForegroundColor Red
