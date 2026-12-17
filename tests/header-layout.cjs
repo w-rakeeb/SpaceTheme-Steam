@@ -176,6 +176,28 @@ const root = require('node:path').resolve(__dirname, '..') + '/';
   return panel.querySelectorAll('.st-header-more').length === 1;
  });
  assert.ok(remounted,'remounted panels and bottom bars restore Friends and Family without duplicating the dropdown');
+ await page.addStyleTag({content: fs.readFileSync(root+'src/css/root.css','utf8')});
+ await page.addStyleTag({content: fs.readFileSync(root+'src/css/steam/libHome.css','utf8')});
+ // Native Steam styles can load after the theme.
+ await page.addStyleTag({content: `
+  ._2gSXCB6PbOlMxslr8hm6dm {background-image:linear-gradient(to bottom,#2d333c,#23272d 20%,#171d25 60%)}
+  ._276E6ijBpjMA2_iTxNhhjc {background-color:#17191b}
+  ._2ZP8eOoQ1-pME4-pF91qSt ._276E6ijBpjMA2_iTxNhhjc {background-color:#5c606d}
+ `});
+ await page.evaluate(() => {
+  const library = document.querySelector('._3x1HklzyDs4TEjACrRO2tB');
+  const divider = document.createElement('div');
+  divider.className = '_276E6ijBpjMA2_iTxNhhjc';
+  library.parentElement.classList.add('_2ZP8eOoQ1-pME4-pF91qSt');
+  library.after(divider);
+  const home = document.createElement('div');
+  home.className = '_2gSXCB6PbOlMxslr8hm6dm';
+  divider.after(home);
+ });
+ const backdrop = page.locator('._2gSXCB6PbOlMxslr8hm6dm');
+ assert.equal(await backdrop.evaluate(el => getComputedStyle(el).backgroundImage), 'none');
+ assert.equal(await backdrop.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(17, 17, 17)');
+ assert.equal(await page.locator('._276E6ijBpjMA2_iTxNhhjc').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(102, 108, 255)');
  console.log(JSON.stringify(results));
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

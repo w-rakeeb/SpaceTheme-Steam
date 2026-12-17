@@ -12,7 +12,11 @@
 ._2Nq6ov7A1hGcHXVOXNt_OE {
     border-top: none;
 }
-._2gSXCB6PbOlMxslr8hm6dm,
+/* Keep Steam's gradient from showing through the gaps between shelves. */
+._2gSXCB6PbOlMxslr8hm6dm {
+    background: rgb(var(--st-color-1)) !important;
+}
+
 .u1xD3KJEgksF_J_5TLZzO,
 ._2sNr7PFYcJZWNkEMCDVVPR {
     background-color: rgb(var(--st-color-1));
