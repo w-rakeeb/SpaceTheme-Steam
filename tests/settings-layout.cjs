@@ -34,6 +34,12 @@ function css(file, seen = new Set()) {
             add(sliderLabel,'_2VcTlXFC64Jtg9gvtT6cmY','Sidebar width');
             const sliderControl=add(sliderRow,'PSZtxj2h3MlyYv-c9dgke');sliderControl.id='slider-control';
             add(sliderControl,'SliderControlPanelGroup','256px');
+            const currentField = add(content, 'eKmEXJCm_lgme24Fp_HWt _2bDqk4Jeoyk1wZd7ttBNAR _3tB2lyT2Pfvfv-jyuVgUOg');
+            currentField.id = 'current-field';
+            const currentRow = add(currentField, '_2VcTlXFC64Jtg9gvtT6cmY');
+            add(currentRow, '_3jMlJm4PQCA8SfNlUR99Fo', 'Always show sidebar');
+            add(currentRow, '_1aw7cA3mAZfWt8idAlVJWi', 'On');
+            add(currentField, '_1W1to_azoBRG95oNAFpf9Q', 'Show the sidebar in Library and Store.');
             for (let i=0;i<30;i++) add(content, 'DialogBody', 'Window Controls / Sidebar width / Userpanel position').style.height='60px';
         });
         await page.addStyleTag({content:css('src/css/root.css') + css('src/css/regular.css') + '\n.MillenniumDesktopSidebar{display:flex;flex-direction:column}'});
@@ -105,9 +111,36 @@ function css(file, seen = new Set()) {
             });
             assert.ok(row.labelWidth>400 && row.labelRight<row.controlLeft && row.controlWidth<100,JSON.stringify(row));
             assert.ok(await page.locator('#slider-control').evaluate(el=>el.getBoundingClientRect().width>500),'slider uses the full option width');
+            const current = await page.locator('#current-field').evaluate(el => {
+                const [labelRow, description] = el.children;
+                const [label, control] = labelRow.children;
+                return {
+                    descriptionWidth: description.getBoundingClientRect().width,
+                    descriptionTop: description.getBoundingClientRect().top,
+                    rowBottom: labelRow.getBoundingClientRect().bottom,
+                    controlAtRight: control.getBoundingClientRect().right === labelRow.getBoundingClientRect().right,
+                    columns: getComputedStyle(el).gridTemplateColumns.split(' ').length,
+                };
+            });
+            assert.ok(current.columns===1 && current.descriptionWidth>500 && current.descriptionTop>=current.rowBottom && current.controlAtRight,JSON.stringify(current));
         }
         await page.getByRole('heading',{name:'Header shortcuts'}).evaluate(heading=>heading.remove());
         await updateLink.waitFor({state:'detached'});
+        await page.addStyleTag({content: css('src/css/menu.custom.css')});
+        await page.evaluate(() => {
+            document.body.classList.add('DesktopUI');
+            const menu = document.createElement('div');
+            menu.className = '_12DEITwNCR63H338pFyoji';
+            menu.id = 'steam-context-menu';
+            const item = document.createElement('div');
+            item.className = '_3Gj2wOUvSdrsCfUf7w3k1i';
+            item.textContent = 'Properties';
+            menu.append(item);
+            document.body.append(menu);
+        });
+        const menu = page.locator('#steam-context-menu');
+        assert.equal(await menu.evaluate(el => getComputedStyle(el).borderTopWidth), '3px');
+        assert.equal(await menu.locator(':scope > div').evaluate(el => getComputedStyle(el).paddingLeft), '12px');
         console.log('PASS: settings dialog remains unscaled, bounded and scrollable at four window sizes.');
     } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exit(1);});

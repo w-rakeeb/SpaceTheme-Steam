@@ -247,6 +247,13 @@ body :is(.DialogBody, .MillenniumDesktopSidebar_EditorContent) .DialogControlsSe
 }
 
 /*^ Dialog control items */
+/* Steam's current Field puts the label row and description directly in the field. */
+body :is(.DialogBody, .MillenniumDesktopSidebar_EditorContent) .eKmEXJCm_lgme24Fp_HWt:has(> :is(._2VcTlXFC64Jtg9gvtT6cmY, ._1W1to_azoBRG95oNAFpf9Q)) {
+    padding: 12px;
+    border-radius: var(--st-border-radius);
+    background-color: rgb(var(--st-color-3));
+}
+
 body :is(.DialogBody, .MillenniumDesktopSidebar_EditorContent) .eKmEXJCm_lgme24Fp_HWt ._2tALpM7z8naXJ35Pp5fNAG ._2VcTlXFC64Jtg9gvtT6cmY {
     position: relative;
     padding: 12px 12px 1px;

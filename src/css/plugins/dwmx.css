@@ -53,7 +53,7 @@
 /*
 & Library Dropdown
 */
-body.DesktopUI .PP7LM0Ow1K5qkR8WElLpt {
+body.DesktopUI :is(.PP7LM0Ow1K5qkR8WElLpt, ._2LigNhjmULtkRCXW5237ai, ._12DEITwNCR63H338pFyoji, .BaERlvVMT45z7ZQ-TZiAe, .ZmMzAFCxvwjUFR245iuLe) {
     backdrop-filter: blur(4px) !important;
 }
 
@@ -73,10 +73,10 @@ html .DesktopUI .DialogMenuPosition.visible ._DialogInputContainer ._2oAiZidGyUx
 /*
 & Library home game card hover game info
 */
-._2_lmTz0tA4NOSle5WaO1PZ ._2sGn0cBsD44TjnUIh-lx9d {
+._2sGn0cBsD44TjnUIh-lx9d {
     backdrop-filter: blur(4px) !important;
 }
-._2_lmTz0tA4NOSle5WaO1PZ ._2sGn0cBsD44TjnUIh-lx9d ._1VGPO4xU5sgRK6DFt4t74O {
+._2sGn0cBsD44TjnUIh-lx9d ._1VGPO4xU5sgRK6DFt4t74O {
     color: #fff !important;
 }
 

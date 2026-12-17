@@ -850,7 +850,7 @@
             "TargetCss": "src/css/menu.custom.css"
         },
         {
-            "MatchRegexString": "Menu$",
+            "MatchRegexString": "Menu$|^contextmenu_",
             "TargetCss": "src/css/menu.custom.css"
         },
         {

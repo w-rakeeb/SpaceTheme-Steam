@@ -342,7 +342,7 @@ body .DialogBody ._3RNLmzBdpcg55exL2SwhT1 .DialogSettingsSection ._2LyGIHuQ8SFKb
 /*
 ! Client & Friend Notifications header
 */
-body .DialogBody ._2zGUtyw-lRSsEUPY1qaqf7 {
+body .DialogBody :is(._2zGUtyw-lRSsEUPY1qaqf7, ._33Q-MOeBz52WPV0tuTqKy) {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
@@ -359,7 +359,7 @@ body .DialogBody ._2zGUtyw-lRSsEUPY1qaqf7 .SettingsDialogSubHeader {
 }
 
 /*^ Show Toast / Play Sound labels */
-body .DialogBody ._2zGUtyw-lRSsEUPY1qaqf7 ._27r3CjIYhU20TsukVgm25C {
+body .DialogBody :is(._2zGUtyw-lRSsEUPY1qaqf7, ._33Q-MOeBz52WPV0tuTqKy) ._27r3CjIYhU20TsukVgm25C {
     padding-bottom: 6px;
 }
 
